@@ -1,21 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>The Button That Runs Away</title>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+  <title>Catch Me If You Can</title>
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #0a0a0f;
-      --surface: #111118;
+      --bg:       #0a0a0f;
+      --surface:  #111118;
       --electric: #00f5ff;
-      --hot: #ff2d78;
-      --yellow: #ffe600;
-      --text: #e8e8f0;
-      --muted: #4a4a6a;
+      --hot:      #ff2d78;
+      --yellow:   #ffe600;
+      --text:     #e8e8f0;
+      --muted:    #3a3a5a;
     }
 
     html, body {
@@ -24,251 +24,287 @@
       color: var(--text);
       font-family: 'Space Mono', monospace;
       overflow: hidden;
-      cursor: none;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
-    #cursor {
-      position: fixed;
-      width: 22px; height: 22px;
-      border: 2px solid var(--electric);
-      border-radius: 50%;
-      pointer-events: none;
-      transform: translate(-50%, -50%);
-      transition: transform 0.08s ease, background 0.15s;
-      z-index: 9999;
-      mix-blend-mode: screen;
-    }
-    #cursor.rage {
-      background: var(--hot);
-      border-color: var(--hot);
-      transform: translate(-50%, -50%) scale(2);
-    }
-
+    /* grid bg */
     body::before {
       content: '';
       position: fixed; inset: 0;
       background-image:
-        linear-gradient(rgba(0,245,255,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0,245,255,0.04) 1px, transparent 1px);
-      background-size: 48px 48px;
+        linear-gradient(rgba(0,245,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,245,255,0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
       pointer-events: none;
+      z-index: 0;
     }
 
-
+    /* scanlines */
     body::after {
       content: '';
       position: fixed; inset: 0;
       background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(0,0,0,0.08) 2px,
-        rgba(0,0,0,0.08) 4px
+        0deg, transparent, transparent 2px,
+        rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px
       );
       pointer-events: none;
       z-index: 1;
     }
 
+    /* ── Custom cursor (desktop only) ── */
+    #cursor {
+      position: fixed;
+      width: 20px; height: 20px;
+      border: 2px solid var(--electric);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      mix-blend-mode: screen;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    }
+    #cursor.rage {
+      background: rgba(255,45,120,0.4);
+      border-color: var(--hot);
+      transform: translate(-50%, -50%) scale(1.8);
+    }
 
-    #arena {
+    /* ── Touch ripple (mobile) ── */
+    .ripple {
+      position: fixed;
+      width: 48px; height: 48px;
+      border: 2px solid var(--hot);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0);
+      animation: ripple-go 0.5s ease-out forwards;
+      z-index: 9997;
+    }
+    @keyframes ripple-go {
+      to { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+    }
+
+    /* ── Center UI ── */
+    #ui {
       position: relative;
+      z-index: 2;
       width: 100vw; height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 28px;
+      gap: clamp(14px, 3vh, 24px);
+      pointer-events: none;
     }
 
     h1 {
       font-family: 'Syne', sans-serif;
-      font-size: clamp(2rem, 6vw, 4.5rem);
+      font-size: clamp(2.4rem, 11vw, 5rem);
       font-weight: 800;
       letter-spacing: -0.02em;
-      text-align: center;
       line-height: 1;
-      position: relative;
-      z-index: 2;
+      text-align: center;
     }
-    h1 span.e { color: var(--electric); }
-    h1 span.h { color: var(--hot); }
+    h1 .e { color: var(--electric); }
+    h1 .h { color: var(--hot); }
 
-    #subtitle {
-      font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+    #sub {
+      font-size: clamp(0.6rem, 2.8vw, 0.85rem);
       color: var(--muted);
-      letter-spacing: 0.15em;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
       text-align: center;
-      z-index: 2;
     }
 
- 
-    #counter-wrap {
+    #miss-wrap {
       display: flex;
       align-items: center;
-      gap: 12px;
-      z-index: 2;
+      gap: 10px;
     }
-    .counter-label {
-      font-size: 0.7rem;
+    .miss-label {
+      font-size: clamp(0.55rem, 2.2vw, 0.68rem);
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    #miss-num {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 9vw, 2.6rem);
+      font-weight: 800;
+      color: var(--hot);
+      min-width: 2ch;
+      text-align: center;
+      transition: transform 0.1s;
+    }
+    #miss-num.pop {
+      transform: scale(1.5);
+    }
+
+    #hint {
+      font-size: clamp(0.5rem, 2vw, 0.65rem);
       color: var(--muted);
       letter-spacing: 0.1em;
       text-transform: uppercase;
-    }
-    #miss-count {
-      font-family: 'Syne', sans-serif;
-      font-size: 2.2rem;
-      font-weight: 800;
-      color: var(--hot);
-      transition: transform 0.1s;
-      min-width: 2ch;
-      text-align: center;
-    }
-    #miss-count.bump {
-      transform: scale(1.4);
+      opacity: 0.5;
     }
 
-    #runaway-btn {
+    /* ── THE BUTTON ── */
+    #btn {
       position: fixed;
-      padding: 18px 48px;
+      z-index: 500;
+      padding: clamp(13px, 3.5vw, 20px) clamp(26px, 9vw, 52px);
       font-family: 'Syne', sans-serif;
-      font-size: clamp(1rem, 2.5vw, 1.4rem);
+      font-size: clamp(0.9rem, 4.5vw, 1.45rem);
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
+      color: var(--electric);
       background: transparent;
       border: 2.5px solid var(--electric);
-      color: var(--electric);
-      cursor: none;
-      border-radius: 4px;
+      border-radius: 5px;
       outline: none;
-      z-index: 100;
-      transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
+      cursor: none;
+      -webkit-tap-highlight-color: transparent;
       white-space: nowrap;
-
-      /* glitch shadow */
       box-shadow:
         4px 0 0 var(--hot),
-        -4px 0 0 rgba(0,245,255,0.3),
-        0 0 30px rgba(0,245,255,0.15);
+        -2px 0 0 rgba(0,245,255,0.25),
+        0 0 28px rgba(0,245,255,0.12);
+      will-change: left, top;
+      transition:
+        border-color 0.18s,
+        color 0.18s,
+        box-shadow 0.18s;
     }
 
-    #runaway-btn::before {
-      content: '';
-      position: absolute;
-      inset: -1px;
-      background: linear-gradient(135deg, rgba(0,245,255,0.08), transparent 60%);
-      border-radius: 3px;
-      pointer-events: none;
-    }
-
-    #runaway-btn.hot {
-      border-color: var(--hot);
+    #btn.danger {
       color: var(--hot);
+      border-color: var(--hot);
       box-shadow:
         4px 0 0 var(--electric),
-        -4px 0 0 rgba(255,45,120,0.4),
-        0 0 40px rgba(255,45,120,0.25);
+        -2px 0 0 rgba(255,45,120,0.3),
+        0 0 36px rgba(255,45,120,0.22);
     }
 
-    @keyframes shake {
-      0%,100% { transform: translate(var(--bx), var(--by)) rotate(0deg); }
-      10%      { transform: translate(calc(var(--bx) - 6px), var(--by)) rotate(-3deg); }
-      20%      { transform: translate(calc(var(--bx) + 6px), var(--by)) rotate(3deg); }
-      30%      { transform: translate(calc(var(--bx) - 5px), var(--by)) rotate(-2deg); }
-      50%      { transform: translate(calc(var(--bx) + 5px), var(--by)) rotate(2deg); }
-      70%      { transform: translate(calc(var(--bx) - 4px), var(--by)) rotate(-1deg); }
-      90%      { transform: translate(calc(var(--bx) + 4px), var(--by)) rotate(1deg); }
+    /* shake */
+    @keyframes btn-shake {
+      0%,100% { transform: translate(-50%,-50%) rotate(0deg)   translateX(0); }
+      15%      { transform: translate(-50%,-50%) rotate(-4deg)  translateX(-7px); }
+      30%      { transform: translate(-50%,-50%) rotate(4deg)   translateX(7px); }
+      45%      { transform: translate(-50%,-50%) rotate(-3deg)  translateX(-5px); }
+      60%      { transform: translate(-50%,-50%) rotate(3deg)   translateX(5px); }
+      75%      { transform: translate(-50%,-50%) rotate(-2deg)  translateX(-3px); }
+      90%      { transform: translate(-50%,-50%) rotate(1deg)   translateX(3px); }
     }
-    #runaway-btn.shaking {
-      animation: shake 0.5s ease-in-out;
+    #btn.shaking {
+      animation: btn-shake 0.45s ease-in-out;
     }
 
+    /* caught */
+    @keyframes btn-caught {
+      0%   { transform: translate(-50%,-50%) scale(1.2);  background: var(--yellow);   color:#000; border-color:var(--yellow); }
+      25%  { transform: translate(-50%,-50%) scale(0.88); background: var(--hot);      color:#fff; border-color:var(--hot);    }
+      55%  { transform: translate(-50%,-50%) scale(1.1);  background: var(--electric); color:#000; border-color:var(--electric);}
+      100% { transform: translate(-50%,-50%) scale(1);    background: transparent;     color:var(--electric); border-color:var(--electric); }
+    }
+    #btn.caught {
+      animation: btn-caught 0.7s ease-out forwards;
+    }
 
-    @keyframes caught-flash {
-      0%   { background: var(--yellow); color: #000; border-color: var(--yellow); transform: translate(var(--bx),var(--by)) scale(1.15); }
-      30%  { background: var(--hot);   color: #fff; border-color: var(--hot);    transform: translate(var(--bx),var(--by)) scale(0.9); }
-      60%  { background: var(--electric); color: #000; border-color: var(--electric); transform: translate(var(--bx),var(--by)) scale(1.1); }
-      100% { background: transparent; color: var(--electric); border-color: var(--electric); transform: translate(var(--bx),var(--by)) scale(1); }
-    }
-    #runaway-btn.caught {
-      animation: caught-flash 0.7s ease-out forwards;
-    }
+    /* ── Toast ── */
     #toast {
       position: fixed;
-      bottom: 60px;
+      bottom: clamp(48px, 8vh, 72px);
       left: 50%;
-      transform: translateX(-50%) translateY(30px);
+      transform: translateX(-50%) translateY(20px);
       background: var(--surface);
       border: 1.5px solid var(--electric);
       color: var(--electric);
-      font-size: 0.8rem;
-      letter-spacing: 0.1em;
+      font-size: clamp(0.6rem, 2.5vw, 0.78rem);
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      padding: 12px 28px;
+      padding: 10px 22px;
       border-radius: 3px;
       opacity: 0;
-      transition: opacity 0.3s, transform 0.3s;
       pointer-events: none;
-      z-index: 200;
+      z-index: 600;
+      transition: opacity 0.25s, transform 0.25s;
       white-space: nowrap;
-      box-shadow: 0 0 20px rgba(0,245,255,0.2);
+      box-shadow: 0 0 18px rgba(0,245,255,0.15);
     }
     #toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
 
-   
-    #win-screen {
+    /* ── Particle ── */
+    .p {
+      position: fixed;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 700;
+      animation: p-fly 0.9s ease-out forwards;
+    }
+    @keyframes p-fly {
+      0%   { opacity: 1; transform: translate(0,0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx),var(--dy)) scale(0); }
+    }
+
+    /* ── Win screen ── */
+    #win {
       position: fixed; inset: 0;
-      background: rgba(10,10,15,0.96);
+      background: rgba(10,10,15,0.95);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
-      z-index: 500;
+      gap: clamp(14px, 3vh, 22px);
+      z-index: 800;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.5s;
+      transition: opacity 0.45s;
     }
-    #win-screen.show {
-      opacity: 1;
-      pointer-events: all;
-    }
+    #win.show { opacity: 1; pointer-events: all; }
+
     #win-title {
       font-family: 'Syne', sans-serif;
-      font-size: clamp(2.5rem, 8vw, 6rem);
+      font-size: clamp(2.8rem, 12vw, 6.5rem);
       font-weight: 800;
       color: var(--yellow);
-      text-shadow: 0 0 40px rgba(255,230,0,0.5);
       letter-spacing: -0.02em;
-      animation: pulse-yellow 1s ease-in-out infinite alternate;
+      text-align: center;
+      animation: glow-pulse 1s ease-in-out infinite alternate;
     }
-    @keyframes pulse-yellow {
-      from { text-shadow: 0 0 20px rgba(255,230,0,0.4); }
+    @keyframes glow-pulse {
+      from { text-shadow: 0 0 20px rgba(255,230,0,0.3); }
       to   { text-shadow: 0 0 60px rgba(255,230,0,0.9), 0 0 100px rgba(255,230,0,0.4); }
     }
+
     #win-sub {
-      font-size: clamp(0.75rem, 2vw, 1rem);
+      font-size: clamp(0.65rem, 2.8vw, 0.9rem);
       color: var(--muted);
       letter-spacing: 0.2em;
       text-transform: uppercase;
       text-align: center;
     }
-    #final-score {
+
+    #win-score {
       font-family: 'Syne', sans-serif;
-      font-size: clamp(1rem, 3vw, 1.8rem);
+      font-size: clamp(1rem, 4vw, 1.6rem);
       font-weight: 700;
       color: var(--text);
+      text-align: center;
     }
-    #final-score span { color: var(--hot); }
-    #replay-btn {
-      margin-top: 16px;
-      padding: 14px 40px;
+    #win-score span { color: var(--hot); }
+
+    #replay {
+      margin-top: 8px;
+      padding: clamp(12px,3vw,16px) clamp(32px,8vw,48px);
       font-family: 'Syne', sans-serif;
-      font-size: 1rem;
+      font-size: clamp(0.85rem, 3.5vw, 1rem);
       font-weight: 800;
       letter-spacing: 0.1em;
       text-transform: uppercase;
@@ -276,218 +312,326 @@
       color: #000;
       border: none;
       border-radius: 4px;
-      cursor: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 0 28px rgba(0,245,255,0.4);
       transition: transform 0.15s, box-shadow 0.15s;
-      box-shadow: 0 0 24px rgba(0,245,255,0.4);
     }
-    #replay-btn:hover {
-      transform: scale(1.05);
-      box-shadow: 0 0 40px rgba(0,245,255,0.7);
-    }
-
-    .particle {
-      position: fixed;
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 300;
-      animation: particle-fly 0.8s ease-out forwards;
-    }
-    @keyframes particle-fly {
-      0%   { opacity: 1; transform: translate(0,0) scale(1); }
-      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); }
-    }
+    #replay:active { transform: scale(0.95); }
   </style>
 </head>
 <body>
 
+  <!-- desktop cursor -->
   <div id="cursor"></div>
 
-  <div id="arena">
-    <h1><span class="e">CLICK</span> <span class="h">ME</span></h1>
-    <p id="subtitle">if you can 😈</p>
-    <div id="counter-wrap">
-      <span class="counter-label">Misses</span>
-      <span id="miss-count">0</span>
+  <!-- center UI -->
+  <div id="ui">
+    <h1 id="h1"><span class="e">TAP</span> <span class="h">ME</span></h1>
+    <p id="sub">if you can 😈</p>
+    <div id="miss-wrap">
+      <span class="miss-label">Misses</span>
+      <span id="miss-num">0</span>
     </div>
+    <p id="hint">⚡ it escapes the moment you touch it</p>
   </div>
 
-  <button id="runaway-btn">CLICK ME</button>
+  <!-- the button -->
+  <button id="btn">TAP ME</button>
 
+  <!-- toast -->
   <div id="toast"></div>
 
-  <div id="win-screen">
-    <div id="win-title">CAUGHT IT! 🎉</div>
+  <!-- win screen -->
+  <div id="win">
+    <div id="win-title">GOT IT! 🎉</div>
     <p id="win-sub">The button has been defeated</p>
-    <div id="final-score">You missed it <span id="final-miss">0</span> times</div>
-    <button id="replay-btn">Play Again</button>
+    <p id="win-score">You missed <span id="final-n">0</span> times</p>
+    <button id="replay">Play Again</button>
   </div>
 
 <script>
+  /* ─────────────────────────────────────────
+     Device detection
+  ───────────────────────────────────────── */
+  const isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
-  const cursor = document.getElementById('cursor');
-  let mx = window.innerWidth / 2, my = window.innerHeight / 2;
-  document.addEventListener('mousemove', e => {
-    mx = e.clientX; my = e.clientY;
-    cursor.style.left = mx + 'px';
-    cursor.style.top  = my + 'px';
-  });
+  const cursor  = document.getElementById('cursor');
+  const btn     = document.getElementById('btn');
+  const missNum = document.getElementById('miss-num');
+  const toast   = document.getElementById('toast');
+  const win     = document.getElementById('win');
+  const finalN  = document.getElementById('final-n');
+  const replay  = document.getElementById('replay');
+  const h1      = document.getElementById('h1');
 
+  /* desktop label */
+  if (!isMobile) {
+    h1.innerHTML = '<span class="e">CLICK</span> <span class="h">ME</span>';
+    btn.textContent = 'CLICK ME';
+    document.getElementById('hint').textContent = '⚡ hover near it and watch';
+    document.body.style.cursor = 'none';
+  }
 
-  const btn        = document.getElementById('runaway-btn');
-  const missEl     = document.getElementById('miss-count');
-  const toast      = document.getElementById('toast');
-  const winScreen  = document.getElementById('win-screen');
-  const finalMiss  = document.getElementById('final-miss');
-  const replayBtn  = document.getElementById('replay-btn');
-
-  let misses    = 0;
-  let bx        = window.innerWidth  / 2;
-  let by        = window.innerHeight / 2;
-  let caught    = false;
-  let speed     = 260;          // flee distance in px
-  let closeCount = 0;
+  /* ─────────────────────────────────────────
+     State
+  ───────────────────────────────────────── */
+  let bx = window.innerWidth  / 2;
+  let by = window.innerHeight / 2;
+  let misses     = 0;
+  let speed      = 220;
+  let pressure   = 0;       // how many near-misses in a row
+  let gameDone   = false;
   let toastTimer = null;
 
   const taunts = [
-    "Too slow 😂", "LOL miss!", "Nice try 💀",
-    "Can't catch me!", "Is that all?", "Speed up!",
-    "LMAO 🤣", "Skill issue", "Not even close",
-    "Try again 🙃", "Bro really thought–", "Stay mad 😈"
+    "Too slow 😂","LOL miss!","Nice try 💀",
+    "Can't catch me!","Is that all? 😴","Speed up!",
+    "LMAO 🤣","Skill issue","Not even close 🙃",
+    "Try again bro","Bro really thought–","Stay mad 😈",
+    "Not today 👋","Almost… nope 😈","Your fingers too slow",
+    "I'm built different","That tickled 🫠","Whoops 😂"
   ];
 
+  /* ─────────────────────────────────────────
+     Place button
+  ───────────────────────────────────────── */
+  function place(x, y) {
+    const bw = btn.offsetWidth  || 140;
+    const bh = btn.offsetHeight || 56;
+    const pad = 12;
+    bx = Math.max(bw/2 + pad, Math.min(window.innerWidth  - bw/2 - pad, x));
+    by = Math.max(bh/2 + pad, Math.min(window.innerHeight - bh/2 - pad, y));
+    btn.style.left      = bx + 'px';
+    btn.style.top       = by + 'px';
+    btn.style.transform = 'translate(-50%, -50%)';
+  }
+  place(bx, by);
 
-  function placeBtn(x, y) {
-    const bw = btn.offsetWidth,  bh = btn.offsetHeight;
-    bx = Math.max(bw/2 + 8, Math.min(window.innerWidth  - bw/2 - 8, x));
-    by = Math.max(bh/2 + 8, Math.min(window.innerHeight - bh/2 - 8, y));
-    btn.style.left = bx + 'px';
-    btn.style.top  = by + 'px';
-    btn.style.setProperty('--bx', bx + 'px');
-    btn.style.setProperty('--by', by + 'px');
-    btn.style.transform = `translate(-50%, -50%)`;
+  /* ─────────────────────────────────────────
+     Flee engine
+     forceFlee = true  → always flee (touch hit button)
+     forceFlee = false → only flee if within zone
+  ───────────────────────────────────────── */
+  function flee(px, py, forceFlee) {
+    if (gameDone) return;
+
+    const bw = btn.offsetWidth  || 140;
+    const bh = btn.offsetHeight || 56;
+    const dx   = bx - px;
+    const dy   = by - py;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    const zone = isMobile ? 150 : 190;
+
+    if (!forceFlee && dist >= zone) return;
+
+    pressure++;
+    const fleeSpeed = Math.min(speed + pressure * 6, 540);
+
+    /* angle away + slight randomness so it doesn't feel mechanical */
+    const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.9;
+    let nx = bx + Math.cos(angle) * fleeSpeed;
+    let ny = by + Math.sin(angle) * fleeSpeed;
+
+    /* bounce off walls */
+    const pad = 12;
+    if (nx < bw/2 + pad || nx > window.innerWidth  - bw/2 - pad) nx = bx - Math.cos(angle) * fleeSpeed;
+    if (ny < bh/2 + pad || ny > window.innerHeight - bh/2 - pad) ny = by - Math.sin(angle) * fleeSpeed;
+
+    /* danger styling */
+    const isClose = forceFlee || dist < 75;
+    btn.classList.toggle('danger', isClose);
+    if (!isMobile) cursor.classList.toggle('rage', isClose);
+
+    place(nx, ny);
   }
 
-  placeBtn(window.innerWidth / 2, window.innerHeight / 2);
+  /* ─────────────────────────────────────────
+     Miss
+  ───────────────────────────────────────── */
+  function registerMiss() {
+    if (gameDone) return;
+    misses++;
+    missNum.textContent = misses;
+    missNum.classList.remove('pop');
+    void missNum.offsetWidth;
+    missNum.classList.add('pop');
+    setTimeout(() => missNum.classList.remove('pop'), 180);
 
+    btn.classList.remove('shaking');
+    void btn.offsetWidth;
+    btn.classList.add('shaking');
+    setTimeout(() => btn.classList.remove('shaking'), 450);
 
-  function flee(cursorX, cursorY) {
-    if (caught) return;
-
-    const bw = btn.offsetWidth, bh = btn.offsetHeight;
-    const dx = bx - cursorX;
-    const dy = by - cursorY;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist < 200) {
-      closeCount++;
-      // Increase speed with pressure
-      const fleeSpeed = speed + (closeCount * 5);
-      const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.6;
-      let nx = bx + Math.cos(angle) * fleeSpeed;
-      let ny = by + Math.sin(angle) * fleeSpeed;
-
-      // Bounce off walls
-      if (nx < bw/2 + 8 || nx > window.innerWidth - bw/2 - 8) {
-        nx = bx - Math.cos(angle) * fleeSpeed;
-      }
-      if (ny < bh/2 + 8 || ny > window.innerHeight - bh/2 - 8) {
-        ny = by - Math.sin(angle) * fleeSpeed;
-      }
-
-      if (dist < 80) {
-        btn.classList.add('hot');
-        cursor.classList.add('rage');
-      } else {
-        btn.classList.remove('hot');
-        cursor.classList.remove('rage');
-      }
-
-      placeBtn(nx, ny);
-    }
+    showToast(taunts[misses % taunts.length]);
+    if (misses % 3 === 0) speed = Math.min(speed + 28, 500);
   }
 
-  document.addEventListener('mousemove', e => flee(e.clientX, e.clientY));
-  document.addEventListener('click', e => {
-    if (caught) return;
-    const bw = btn.offsetWidth, bh = btn.offsetHeight;
-    const cx = e.clientX, cy = e.clientY;
-    const hitX = cx >= bx - bw/2 && cx <= bx + bw/2;
-    const hitY = cy >= by - bh/2 && cy <= by + bh/2;
-
-    if (!hitX || !hitY) {
-      misses++;
-      missEl.textContent = misses;
-      missEl.classList.remove('bump');
-      void missEl.offsetWidth; // reflow
-      missEl.classList.add('bump');
-      setTimeout(() => missEl.classList.remove('bump'), 200);
-
-
-      btn.classList.remove('shaking');
-      void btn.offsetWidth;
-      btn.classList.add('shaking');
-      setTimeout(() => btn.classList.remove('shaking'), 500);
-
-      showToast(taunts[misses % taunts.length]);
-
-      if (misses % 3 === 0) speed = Math.min(speed + 30, 500);
-    }
-  });
-  btn.addEventListener('click', e => {
-    if (caught) return;
-    e.stopPropagation();
-    caught = true;
-
-    cursor.classList.remove('rage');
-    btn.classList.remove('hot');
+  /* ─────────────────────────────────────────
+     Catch
+  ───────────────────────────────────────── */
+  function triggerCatch() {
+    if (gameDone) return;
+    gameDone = true;
+    if (!isMobile) cursor.classList.remove('rage');
+    btn.classList.remove('danger', 'shaking');
     btn.classList.add('caught');
     btn.textContent = '😱 NOOOO!';
-
     spawnParticles(bx, by);
-
     setTimeout(() => {
-      finalMiss.textContent = misses;
-      winScreen.classList.add('show');
-    }, 800);
-  });
-  replayBtn.addEventListener('click', () => {
-    caught   = false;
-    misses   = 0;
-    speed    = 260;
-    closeCount = 0;
-    missEl.textContent = '0';
-    btn.textContent    = 'CLICK ME';
-    btn.classList.remove('caught', 'hot', 'shaking');
-    winScreen.classList.remove('show');
-    placeBtn(window.innerWidth / 2, window.innerHeight / 2);
-  });
+      finalN.textContent = misses;
+      win.classList.add('show');
+    }, 850);
+  }
 
+  /* ─────────────────────────────────────────
+     ██  DESKTOP  ██
+  ───────────────────────────────────────── */
+  if (!isMobile) {
+    /* cursor follow */
+    document.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top  = e.clientY + 'px';
+      flee(e.clientX, e.clientY, false);
+    });
+
+    /* miss click on background */
+    document.addEventListener('click', e => {
+      if (gameDone) return;
+      const bw = btn.offsetWidth, bh = btn.offsetHeight;
+      const onBtn =
+        e.clientX >= bx - bw/2 && e.clientX <= bx + bw/2 &&
+        e.clientY >= by - bh/2 && e.clientY <= by + bh/2;
+      if (!onBtn) registerMiss();
+    });
+
+    /* catch */
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      triggerCatch();
+    });
+  }
+
+  /* ─────────────────────────────────────────
+     ██  MOBILE  ██
+
+     Core mechanic:
+     touchstart on btn  → button IMMEDIATELY flees before finger lifts
+     touchend   on btn  → counts as a miss (button already gone)
+     touchstart anywhere else → show ripple
+     touchend   near btn area → miss
+
+     The trick: by the time touchend fires the button has already moved,
+     so the tap "feels" like it hit but the button escaped. 😂
+  ───────────────────────────────────────── */
+  if (isMobile) {
+
+    /* ── Button touched — flee instantly ── */
+    btn.addEventListener('touchstart', e => {
+      e.preventDefault();           // block any synthetic click
+      if (gameDone) return;
+      const t = e.touches[0];
+      spawnRipple(t.clientX, t.clientY);
+      flee(t.clientX, t.clientY, true);   // FORCE flee even if far
+    }, { passive: false });
+
+    btn.addEventListener('touchend', e => {
+      e.preventDefault();
+      if (gameDone) return;
+      // button already ran — register miss
+      registerMiss();
+    }, { passive: false });
+
+    /* ── Finger dragging / chasing ── */
+    document.addEventListener('touchmove', e => {
+      if (gameDone) return;
+      const t = e.touches[0];
+      flee(t.clientX, t.clientY, false);
+    }, { passive: true });
+
+    /* ── Tap on empty screen ── */
+    document.addEventListener('touchstart', e => {
+      if (gameDone) return;
+      const t = e.touches[0];
+      spawnRipple(t.clientX, t.clientY);
+    }, { passive: true });
+
+    document.addEventListener('touchend', e => {
+      if (gameDone) return;
+      const t  = e.changedTouches[0];
+      const bw = btn.offsetWidth  || 140;
+      const bh = btn.offsetHeight || 56;
+      /* if tap landed near (but not on) button area — miss */
+      const near =
+        t.clientX >= bx - bw/2 - 28 && t.clientX <= bx + bw/2 + 28 &&
+        t.clientY >= by - bh/2 - 28 && t.clientY <= by + bh/2 + 28;
+      if (near) registerMiss();
+    }, { passive: true });
+  }
+
+  /* ─────────────────────────────────────────
+     Replay
+  ───────────────────────────────────────── */
+  function reset() {
+    gameDone = false;
+    misses   = 0;
+    speed    = 220;
+    pressure = 0;
+    missNum.textContent = '0';
+    btn.textContent = isMobile ? 'TAP ME' : 'CLICK ME';
+    btn.classList.remove('caught', 'danger', 'shaking');
+    win.classList.remove('show');
+    place(window.innerWidth / 2, window.innerHeight / 2);
+  }
+  replay.addEventListener('click',    reset);
+  replay.addEventListener('touchend', e => { e.preventDefault(); reset(); }, { passive: false });
+
+  /* ─────────────────────────────────────────
+     Toast
+  ───────────────────────────────────────── */
   function showToast(msg) {
     clearTimeout(toastTimer);
     toast.textContent = msg;
     toast.classList.add('show');
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 1200);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1300);
   }
+
+  /* ─────────────────────────────────────────
+     Touch ripple
+  ───────────────────────────────────────── */
+  function spawnRipple(x, y) {
+    const r = document.createElement('div');
+    r.className = 'ripple';
+    r.style.left = x + 'px';
+    r.style.top  = y + 'px';
+    document.body.appendChild(r);
+    setTimeout(() => r.remove(), 550);
+  }
+
+  /* ─────────────────────────────────────────
+     Particles
+  ───────────────────────────────────────── */
   function spawnParticles(x, y) {
-    const colors = ['#00f5ff','#ff2d78','#ffe600','#ffffff'];
-    for (let i = 0; i < 22; i++) {
-      const p = document.createElement('div');
-      p.className = 'particle';
-      const angle = (i / 22) * Math.PI * 2;
-      const dist  = 60 + Math.random() * 100;
-      p.style.left  = x + 'px';
-      p.style.top   = y + 'px';
-      p.style.background = colors[i % colors.length];
-      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
-      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
-      p.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 1000);
+    const colors = ['#00f5ff','#ff2d78','#ffe600','#fff'];
+    for (let i = 0; i < 26; i++) {
+      const el = document.createElement('div');
+      el.className = 'p';
+      const angle = (i / 26) * Math.PI * 2;
+      const d     = 55 + Math.random() * 115;
+      el.style.left       = x + 'px';
+      el.style.top        = y + 'px';
+      el.style.background = colors[i % colors.length];
+      el.style.setProperty('--dx', Math.cos(angle) * d + 'px');
+      el.style.setProperty('--dy', Math.sin(angle) * d + 'px');
+      el.style.animationDuration = (0.5 + Math.random() * 0.55) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
     }
   }
+
+  /* resize */
   window.addEventListener('resize', () => {
-    if (!caught) placeBtn(window.innerWidth/2, window.innerHeight/2);
+    if (!gameDone) place(window.innerWidth / 2, window.innerHeight / 2);
   });
 </script>
 </body>
