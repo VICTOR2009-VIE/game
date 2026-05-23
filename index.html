@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Button That Runs Away</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --electric: #00f5ff;
+      --hot: #ff2d78;
+      --yellow: #ffe600;
+      --text: #e8e8f0;
+      --muted: #4a4a6a;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      overflow: hidden;
+      cursor: none;
+    }
+
+    #cursor {
+      position: fixed;
+      width: 22px; height: 22px;
+      border: 2px solid var(--electric);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s ease, background 0.15s;
+      z-index: 9999;
+      mix-blend-mode: screen;
+    }
+    #cursor.rage {
+      background: var(--hot);
+      border-color: var(--hot);
+      transform: translate(-50%, -50%) scale(2);
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,245,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,245,255,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+
+    #arena {
+      position: relative;
+      width: 100vw; height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 6vw, 4.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-align: center;
+      line-height: 1;
+      position: relative;
+      z-index: 2;
+    }
+    h1 span.e { color: var(--electric); }
+    h1 span.h { color: var(--hot); }
+
+    #subtitle {
+      font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      text-align: center;
+      z-index: 2;
+    }
+
+ 
+    #counter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 2;
+    }
+    .counter-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    #miss-count {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--hot);
+      transition: transform 0.1s;
+      min-width: 2ch;
+      text-align: center;
+    }
+    #miss-count.bump {
+      transform: scale(1.4);
+    }
+
+    #runaway-btn {
+      position: fixed;
+      padding: 18px 48px;
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1rem, 2.5vw, 1.4rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 2.5px solid var(--electric);
+      color: var(--electric);
+      cursor: none;
+      border-radius: 4px;
+      outline: none;
+      z-index: 100;
+      transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+
+      /* glitch shadow */
+      box-shadow:
+        4px 0 0 var(--hot),
+        -4px 0 0 rgba(0,245,255,0.3),
+        0 0 30px rgba(0,245,255,0.15);
+    }
+
+    #runaway-btn::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      background: linear-gradient(135deg, rgba(0,245,255,0.08), transparent 60%);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    #runaway-btn.hot {
+      border-color: var(--hot);
+      color: var(--hot);
+      box-shadow:
+        4px 0 0 var(--electric),
+        -4px 0 0 rgba(255,45,120,0.4),
+        0 0 40px rgba(255,45,120,0.25);
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translate(var(--bx), var(--by)) rotate(0deg); }
+      10%      { transform: translate(calc(var(--bx) - 6px), var(--by)) rotate(-3deg); }
+      20%      { transform: translate(calc(var(--bx) + 6px), var(--by)) rotate(3deg); }
+      30%      { transform: translate(calc(var(--bx) - 5px), var(--by)) rotate(-2deg); }
+      50%      { transform: translate(calc(var(--bx) + 5px), var(--by)) rotate(2deg); }
+      70%      { transform: translate(calc(var(--bx) - 4px), var(--by)) rotate(-1deg); }
+      90%      { transform: translate(calc(var(--bx) + 4px), var(--by)) rotate(1deg); }
+    }
+    #runaway-btn.shaking {
+      animation: shake 0.5s ease-in-out;
+    }
+
+
+    @keyframes caught-flash {
+      0%   { background: var(--yellow); color: #000; border-color: var(--yellow); transform: translate(var(--bx),var(--by)) scale(1.15); }
+      30%  { background: var(--hot);   color: #fff; border-color: var(--hot);    transform: translate(var(--bx),var(--by)) scale(0.9); }
+      60%  { background: var(--electric); color: #000; border-color: var(--electric); transform: translate(var(--bx),var(--by)) scale(1.1); }
+      100% { background: transparent; color: var(--electric); border-color: var(--electric); transform: translate(var(--bx),var(--by)) scale(1); }
+    }
+    #runaway-btn.caught {
+      animation: caught-flash 0.7s ease-out forwards;
+    }
+    #toast {
+      position: fixed;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(30px);
+      background: var(--surface);
+      border: 1.5px solid var(--electric);
+      color: var(--electric);
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 12px 28px;
+      border-radius: 3px;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+      z-index: 200;
+      white-space: nowrap;
+      box-shadow: 0 0 20px rgba(0,245,255,0.2);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+   
+    #win-screen {
+      position: fixed; inset: 0;
+      background: rgba(10,10,15,0.96);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+    #win-screen.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+    #win-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.5rem, 8vw, 6rem);
+      font-weight: 800;
+      color: var(--yellow);
+      text-shadow: 0 0 40px rgba(255,230,0,0.5);
+      letter-spacing: -0.02em;
+      animation: pulse-yellow 1s ease-in-out infinite alternate;
+    }
+    @keyframes pulse-yellow {
+      from { text-shadow: 0 0 20px rgba(255,230,0,0.4); }
+      to   { text-shadow: 0 0 60px rgba(255,230,0,0.9), 0 0 100px rgba(255,230,0,0.4); }
+    }
+    #win-sub {
+      font-size: clamp(0.75rem, 2vw, 1rem);
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    #final-score {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1rem, 3vw, 1.8rem);
+      font-weight: 700;
+      color: var(--text);
+    }
+    #final-score span { color: var(--hot); }
+    #replay-btn {
+      margin-top: 16px;
+      padding: 14px 40px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--electric);
+      color: #000;
+      border: none;
+      border-radius: 4px;
+      cursor: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 0 24px rgba(0,245,255,0.4);
+    }
+    #replay-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 40px rgba(0,245,255,0.7);
+    }
+
+    .particle {
+      position: fixed;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 300;
+      animation: particle-fly 0.8s ease-out forwards;
+    }
+    @keyframes particle-fly {
+      0%   { opacity: 1; transform: translate(0,0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor"></div>
+
+  <div id="arena">
+    <h1><span class="e">CLICK</span> <span class="h">ME</span></h1>
+    <p id="subtitle">if you can 😈</p>
+    <div id="counter-wrap">
+      <span class="counter-label">Misses</span>
+      <span id="miss-count">0</span>
+    </div>
+  </div>
+
+  <button id="runaway-btn">CLICK ME</button>
+
+  <div id="toast"></div>
+
+  <div id="win-screen">
+    <div id="win-title">CAUGHT IT! 🎉</div>
+    <p id="win-sub">The button has been defeated</p>
+    <div id="final-score">You missed it <span id="final-miss">0</span> times</div>
+    <button id="replay-btn">Play Again</button>
+  </div>
+
+<script>
+
+  const cursor = document.getElementById('cursor');
+  let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px';
+    cursor.style.top  = my + 'px';
+  });
+
+
+  const btn        = document.getElementById('runaway-btn');
+  const missEl     = document.getElementById('miss-count');
+  const toast      = document.getElementById('toast');
+  const winScreen  = document.getElementById('win-screen');
+  const finalMiss  = document.getElementById('final-miss');
+  const replayBtn  = document.getElementById('replay-btn');
+
+  let misses    = 0;
+  let bx        = window.innerWidth  / 2;
+  let by        = window.innerHeight / 2;
+  let caught    = false;
+  let speed     = 260;          // flee distance in px
+  let closeCount = 0;
+  let toastTimer = null;
+
+  const taunts = [
+    "Too slow 😂", "LOL miss!", "Nice try 💀",
+    "Can't catch me!", "Is that all?", "Speed up!",
+    "LMAO 🤣", "Skill issue", "Not even close",
+    "Try again 🙃", "Bro really thought–", "Stay mad 😈"
+  ];
+
+
+  function placeBtn(x, y) {
+    const bw = btn.offsetWidth,  bh = btn.offsetHeight;
+    bx = Math.max(bw/2 + 8, Math.min(window.innerWidth  - bw/2 - 8, x));
+    by = Math.max(bh/2 + 8, Math.min(window.innerHeight - bh/2 - 8, y));
+    btn.style.left = bx + 'px';
+    btn.style.top  = by + 'px';
+    btn.style.setProperty('--bx', bx + 'px');
+    btn.style.setProperty('--by', by + 'px');
+    btn.style.transform = `translate(-50%, -50%)`;
+  }
+
+  placeBtn(window.innerWidth / 2, window.innerHeight / 2);
+
+
+  function flee(cursorX, cursorY) {
+    if (caught) return;
+
+    const bw = btn.offsetWidth, bh = btn.offsetHeight;
+    const dx = bx - cursorX;
+    const dy = by - cursorY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (dist < 200) {
+      closeCount++;
+      // Increase speed with pressure
+      const fleeSpeed = speed + (closeCount * 5);
+      const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.6;
+      let nx = bx + Math.cos(angle) * fleeSpeed;
+      let ny = by + Math.sin(angle) * fleeSpeed;
+
+      // Bounce off walls
+      if (nx < bw/2 + 8 || nx > window.innerWidth - bw/2 - 8) {
+        nx = bx - Math.cos(angle) * fleeSpeed;
+      }
+      if (ny < bh/2 + 8 || ny > window.innerHeight - bh/2 - 8) {
+        ny = by - Math.sin(angle) * fleeSpeed;
+      }
+
+      if (dist < 80) {
+        btn.classList.add('hot');
+        cursor.classList.add('rage');
+      } else {
+        btn.classList.remove('hot');
+        cursor.classList.remove('rage');
+      }
+
+      placeBtn(nx, ny);
+    }
+  }
+
+  document.addEventListener('mousemove', e => flee(e.clientX, e.clientY));
+  document.addEventListener('click', e => {
+    if (caught) return;
+    const bw = btn.offsetWidth, bh = btn.offsetHeight;
+    const cx = e.clientX, cy = e.clientY;
+    const hitX = cx >= bx - bw/2 && cx <= bx + bw/2;
+    const hitY = cy >= by - bh/2 && cy <= by + bh/2;
+
+    if (!hitX || !hitY) {
+      misses++;
+      missEl.textContent = misses;
+      missEl.classList.remove('bump');
+      void missEl.offsetWidth; // reflow
+      missEl.classList.add('bump');
+      setTimeout(() => missEl.classList.remove('bump'), 200);
+
+
+      btn.classList.remove('shaking');
+      void btn.offsetWidth;
+      btn.classList.add('shaking');
+      setTimeout(() => btn.classList.remove('shaking'), 500);
+
+      showToast(taunts[misses % taunts.length]);
+
+      if (misses % 3 === 0) speed = Math.min(speed + 30, 500);
+    }
+  });
+  btn.addEventListener('click', e => {
+    if (caught) return;
+    e.stopPropagation();
+    caught = true;
+
+    cursor.classList.remove('rage');
+    btn.classList.remove('hot');
+    btn.classList.add('caught');
+    btn.textContent = '😱 NOOOO!';
+
+    spawnParticles(bx, by);
+
+    setTimeout(() => {
+      finalMiss.textContent = misses;
+      winScreen.classList.add('show');
+    }, 800);
+  });
+  replayBtn.addEventListener('click', () => {
+    caught   = false;
+    misses   = 0;
+    speed    = 260;
+    closeCount = 0;
+    missEl.textContent = '0';
+    btn.textContent    = 'CLICK ME';
+    btn.classList.remove('caught', 'hot', 'shaking');
+    winScreen.classList.remove('show');
+    placeBtn(window.innerWidth / 2, window.innerHeight / 2);
+  });
+
+  function showToast(msg) {
+    clearTimeout(toastTimer);
+    toast.textContent = msg;
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1200);
+  }
+  function spawnParticles(x, y) {
+    const colors = ['#00f5ff','#ff2d78','#ffe600','#ffffff'];
+    for (let i = 0; i < 22; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const angle = (i / 22) * Math.PI * 2;
+      const dist  = 60 + Math.random() * 100;
+      p.style.left  = x + 'px';
+      p.style.top   = y + 'px';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      p.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1000);
+    }
+  }
+  window.addEventListener('resize', () => {
+    if (!caught) placeBtn(window.innerWidth/2, window.innerHeight/2);
+  });
+</script>
+</body>
+</html>
